@@ -25,7 +25,7 @@
     .card {
       background: #ffffff;
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       border-radius: 14px;
       box-shadow: 0 8px 24px rgba(15, 76, 129, 0.1);
       border: 1px solid #dbe6f0;
@@ -67,7 +67,7 @@
       font-size: 1rem;
       color: #0f172a;
       background: #ffffff;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     input[type="number"]:focus {
@@ -81,14 +81,10 @@
       background: #fef2f2;
     }
 
-    input[type="number"].invalid:focus {
-      border-color: #dc2626;
-      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
-    }
-
     .error-box {
       display: none;
-      margin-top: 14px;
+      margin-top: 4px;
+      margin-bottom: 14px;
       padding: 10px 12px;
       border-radius: 8px;
       background: #fef2f2;
@@ -99,7 +95,7 @@
       font-weight: 500;
     }
 
-    .error-box.show {
+    .error-box.visible {
       display: block;
     }
 
@@ -107,11 +103,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-top: 18px;
-    }
-
-    .btn-download-wrap {
-      margin-top: 10px;
+      margin-top: 14px;
     }
 
     button {
@@ -143,18 +135,13 @@
     }
 
     .btn-download {
-      width: 100%;
+      grid-column: 1 / -1;
       background: #0d9488;
       color: #ffffff;
     }
 
-    .btn-download:hover:not(:disabled) {
+    .btn-download:hover {
       background: #0f766e;
-    }
-
-    .btn-download:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
     }
 
     .results {
@@ -189,7 +176,7 @@
     }
 
     .result-value {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 700;
       color: #0f4c81;
       text-align: right;
@@ -199,14 +186,24 @@
     .result-row.highlight .result-value {
       font-size: 1.2rem;
     }
+
+    .credit-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      text-align: center;
+      font-size: 0.78rem;
+      color: #64748b;
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
   <main class="card">
-    <h1>Creatinine Clearance Calculator</h1>
+    <h1>Creatinine Clearance Calculator_V1.0(Testing)</h1>
 
     <div class="field">
-      <label for="urineVolume">24-hour Urine Volume (mL)</label>
+      <label for="urineVolume">Total 24-hour Urine Volume (mL)</label>
       <input type="number" id="urineVolume" min="0" step="any" placeholder="e.g. 1440" inputmode="decimal" />
     </div>
 
@@ -231,138 +228,115 @@
       </div>
     </div>
 
+    <div id="errorBox" class="error-box" role="alert" aria-live="assertive"></div>
+
     <div class="buttons">
       <button type="button" class="btn-calc" id="btnCalculate">Calculate</button>
       <button type="button" class="btn-clear" id="btnClear">Clear</button>
+      <button type="button" class="btn-download" id="btnDownload">Download Image (PNG)</button>
     </div>
-
-    <div class="error-box" id="errorBox" role="alert"></div>
 
     <section class="results" aria-live="polite">
       <div class="result-row">
-        <span class="result-label">Body Surface Area</span>
-        <span class="result-value" id="resBsa">-- m²</span>
-      </div>
-      <div class="result-row">
-        <span class="result-label">Urine Flow Rate</span>
+        <span class="result-label">Urine Flow Rate (mL/min)</span>
         <span class="result-value" id="resFlowRate">-- mL/min</span>
       </div>
       <div class="result-row">
-        <span class="result-label">CrCl</span>
+        <span class="result-label">CrCl (mL/min)</span>
         <span class="result-value" id="resCrCl">-- mL/min</span>
       </div>
+      <div class="result-row">
+        <span class="result-label">Body Surface Area (m²)</span>
+        <span class="result-value" id="resBsa">-- m²</span>
+      </div>
       <div class="result-row highlight">
-        <span class="result-label">Corrected CrCl</span>
+        <span class="result-label">BSA-Corrected CrCl</span>
         <span class="result-value" id="resCorrected">-- mL/min/1.73 m²</span>
       </div>
     </section>
 
-    <div class="btn-download-wrap">
-      <button type="button" class="btn-download" id="btnDownload" disabled>Download Calculation Image</button>
-    </div>
+    <footer class="credit-footer">Designed and Developed by Dipankar_Manna_W3C_L3</footer>
   </main>
 
   <script>
     (function () {
-      const urineVolumeInput = document.getElementById("urineVolume");
-      const urineCreatinineInput = document.getElementById("urineCreatinine");
-      const serumCreatinineInput = document.getElementById("serumCreatinine");
-      const heightInput = document.getElementById("heightCm");
-      const weightInput = document.getElementById("weightKg");
+      const fields = [
+        { el: document.getElementById("urineVolume"), name: "Total 24-hour Urine Volume (mL)" },
+        { el: document.getElementById("urineCreatinine"), name: "Urinary Creatinine (mg/dL)" },
+        { el: document.getElementById("serumCreatinine"), name: "Serum Creatinine (mg/dL)" },
+        { el: document.getElementById("heightCm"), name: "Height (cm)" },
+        { el: document.getElementById("weightKg"), name: "Weight (kg)" }
+      ];
 
       const errorBox = document.getElementById("errorBox");
-
-      const resBsa = document.getElementById("resBsa");
       const resFlowRate = document.getElementById("resFlowRate");
       const resCrCl = document.getElementById("resCrCl");
+      const resBsa = document.getElementById("resBsa");
       const resCorrected = document.getElementById("resCorrected");
 
       const btnCalculate = document.getElementById("btnCalculate");
       const btnClear = document.getElementById("btnClear");
       const btnDownload = document.getElementById("btnDownload");
 
-      const fields = [
-        { el: urineVolumeInput, name: "24-hour Urine Volume (mL)" },
-        { el: urineCreatinineInput, name: "Urinary Creatinine (mg/dL)" },
-        { el: serumCreatinineInput, name: "Serum Creatinine (mg/dL)" },
-        { el: heightInput, name: "Height (cm)" },
-        { el: weightInput, name: "Weight (kg)" }
-      ];
-
-      let lastResult = null;
-
-      function resetResultsDisplay() {
-        resBsa.textContent = "-- m²";
+      function resetResults() {
         resFlowRate.textContent = "-- mL/min";
         resCrCl.textContent = "-- mL/min";
+        resBsa.textContent = "-- m²";
         resCorrected.textContent = "-- mL/min/1.73 m²";
-        lastResult = null;
-        btnDownload.disabled = true;
       }
 
-      function clearValidation() {
-        errorBox.classList.remove("show");
+      function clearError() {
         errorBox.textContent = "";
+        errorBox.classList.remove("visible");
         fields.forEach((f) => f.el.classList.remove("invalid"));
       }
 
-      function validateAndCalculate(showErrors) {
-        const missingOrInvalid = [];
-        const values = {};
+      function showError(message, invalidFields) {
+        fields.forEach((f) => f.el.classList.remove("invalid"));
+        invalidFields.forEach((f) => f.el.classList.add("invalid"));
+        errorBox.textContent = message;
+        errorBox.classList.add("visible");
+      }
 
-        fields.forEach((f) => {
-          const raw = f.el.value.trim();
+      function validateAndCompute(showErrors) {
+        const invalidFields = [];
+        const values = [];
+
+        fields.forEach((field) => {
+          const raw = field.el.value.trim();
           const num = parseFloat(raw);
-          const isValid = raw !== "" && Number.isFinite(num) && num > 0;
-
-          if (!isValid) {
-            missingOrInvalid.push(f.name);
-            if (showErrors) {
-              f.el.classList.add("invalid");
-            }
+          if (raw === "" || !Number.isFinite(num) || num <= 0) {
+            invalidFields.push(field);
           } else {
-            f.el.classList.remove("invalid");
-            values[f.el.id] = num;
+            values.push(num);
           }
         });
 
-        if (missingOrInvalid.length > 0) {
-          resetResultsDisplay();
+        if (invalidFields.length > 0) {
+          resetResults();
           if (showErrors) {
-            errorBox.textContent = "Please enter valid positive numbers for: " + missingOrInvalid.join(", ") + ".";
-            errorBox.classList.add("show");
+            const names = invalidFields.map((f) => f.name).join(", ");
+            showError("Please enter valid positive values for: " + names + ".", invalidFields);
           }
           return null;
         }
 
-        clearValidation();
+        clearError();
 
-        const vol = values.urineVolume;
-        const uCr = values.urineCreatinine;
-        const sCr = values.serumCreatinine;
-        const h = values.heightCm;
-        const w = values.weightKg;
+        const [vol, uCr, sCr, h, w] = values;
 
-        // Exact calculations (no premature rounding)
+        // Exact formulas (no premature rounding)
         const flowRate = vol / 1440;
         const crCl = (uCr / sCr) * flowRate;
         const bsa = Math.sqrt((h * w) / 3600);
-        const corrected = (crCl / bsa) * 1.73;
+        const correctedCrCl = (crCl / bsa) * 1.73;
 
-        resBsa.textContent = bsa.toFixed(2) + " m²";
         resFlowRate.textContent = flowRate.toFixed(2) + " mL/min";
         resCrCl.textContent = crCl.toFixed(2) + " mL/min";
-        resCorrected.textContent = corrected.toFixed(2) + " mL/min/1.73 m²";
+        resBsa.textContent = bsa.toFixed(2) + " m²";
+        resCorrected.textContent = correctedCrCl.toFixed(2) + " mL/min/1.73 m²";
 
-        lastResult = { vol, uCr, sCr, h, w, flowRate, crCl, bsa, corrected };
-        btnDownload.disabled = false;
-        return lastResult;
-      }
-
-      function clearAll() {
-        fields.forEach((f) => (f.el.value = ""));
-        clearValidation();
-        resetResultsDisplay();
+        return { vol, uCr, sCr, h, w, flowRate, crCl, bsa, correctedCrCl };
       }
 
       function drawRoundedRect(ctx, x, y, width, height, radius) {
@@ -379,13 +353,10 @@
         ctx.closePath();
       }
 
-      function downloadCalculationImage() {
-        const data = validateAndCalculate(true);
-        if (!data) return;
-
+      function generateAndDownloadImage(data) {
         const scale = 2;
         const width = 760;
-        const height = 820;
+        const height = 860;
         const canvas = document.createElement("canvas");
         canvas.width = width * scale;
         canvas.height = height * scale;
@@ -393,116 +364,132 @@
         const ctx = canvas.getContext("2d");
         ctx.scale(scale, scale);
 
-        // Background
+        const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+
+        // Outer background
         ctx.fillStyle = "#f0f5fa";
         ctx.fillRect(0, 0, width, height);
 
         // Main card
-        const cardX = 32;
-        const cardY = 32;
-        const cardW = width - 64;
-        const cardH = height - 64;
-
-        ctx.save();
-        ctx.shadowColor = "rgba(15, 76, 129, 0.12)";
-        ctx.shadowBlur = 24;
-        ctx.shadowOffsetY = 8;
-        drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 16);
+        drawRoundedRect(ctx, 28, 28, width - 56, height - 56, 18);
         ctx.fillStyle = "#ffffff";
         ctx.fill();
-        ctx.restore();
-
-        drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 16);
-        ctx.strokeStyle = "#dbe6f0";
         ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#d1e0ee";
         ctx.stroke();
 
-        // Header banner
+        // Top medical accent bar (clipped to rounded top corners)
         ctx.save();
-        drawRoundedRect(ctx, cardX, cardY, cardW, 108, 16);
+        drawRoundedRect(ctx, 28, 28, width - 56, height - 56, 18);
         ctx.clip();
-        ctx.fillStyle = "#0f4c81";
-        ctx.fillRect(cardX, cardY, cardW, 108);
+        const grad = ctx.createLinearGradient(28, 28, width - 28, 28);
+        grad.addColorStop(0, "#0f4c81");
+        grad.addColorStop(1, "#0d9488");
+        ctx.fillStyle = grad;
+        ctx.fillRect(28, 28, width - 56, 10);
         ctx.restore();
-        // Flatten bottom corners of header
+
+        // Header
         ctx.fillStyle = "#0f4c81";
-        ctx.fillRect(cardX, cardY + 90, cardW, 18);
+        ctx.font = `700 28px ${fontFamily}`;
+        ctx.fillText("Creatinine Clearance Calculation", 60, 86);
 
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "700 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-        ctx.fillText("Creatinine Clearance Calculation", cardX + 32, cardY + 48);
+        ctx.fillStyle = "#64748b";
+        ctx.font = `500 14px ${fontFamily}`;
+        ctx.fillText("24-Hour Urine Collection Formula  •  Mosteller BSA Correction", 60, 110);
 
-        const dateStr = new Date().toLocaleDateString(undefined, {
-          year: "numeric",
-          month: "long",
-          day: "numeric"
-        });
-        ctx.fillStyle = "#bae6fd";
-        ctx.font = "500 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-        ctx.fillText("Date: " + dateStr, cardX + 32, cardY + 78);
+        // Divider
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(60, 128);
+        ctx.lineTo(width - 60, 128);
+        ctx.stroke();
 
-        // Input Parameters section
-        let y = cardY + 148;
-        ctx.fillStyle = "#0f4c81";
-        ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-        ctx.fillText("INPUT PARAMETERS", cardX + 32, y);
+        // Section 1: Input Parameters
+        ctx.fillStyle = "#0d9488";
+        ctx.font = `700 13px ${fontFamily}`;
+        ctx.fillText("1. INPUT PARAMETERS", 60, 160);
 
-        y += 16;
-        const inputRows = [
-          ["24-hour Urine Volume", data.vol + " mL"],
-          ["Urinary Creatinine", data.uCr + " mg/dL"],
-          ["Serum Creatinine", data.sCr + " mg/dL"],
-          ["Height", data.h + " cm"],
-          ["Weight", data.w + " kg"]
-        ];
-
-        drawRoundedRect(ctx, cardX + 32, y, cardW - 64, inputRows.length * 34 + 16, 10);
+        drawRoundedRect(ctx, 60, 174, width - 120, 118, 12);
         ctx.fillStyle = "#f8fafc";
         ctx.fill();
         ctx.strokeStyle = "#e2e8f0";
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        inputRows.forEach((row, idx) => {
-          const rowY = y + 30 + idx * 34;
-          ctx.fillStyle = "#475569";
-          ctx.font = "500 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-          ctx.fillText(row[0], cardX + 52, rowY);
+        const inputsCol1 = [
+          ["24-hour Urine Volume", `${data.vol} mL`],
+          ["Urinary Creatinine", `${data.uCr} mg/dL`],
+          ["Serum Creatinine", `${data.sCr} mg/dL`]
+        ];
+        const inputsCol2 = [
+          ["Height", `${data.h} cm`],
+          ["Weight", `${data.w} kg`]
+        ];
 
+        inputsCol1.forEach(([label, val], idx) => {
+          const y = 204 + idx * 32;
+          ctx.fillStyle = "#475569";
+          ctx.font = `500 15px ${fontFamily}`;
+          ctx.fillText(label, 84, y);
           ctx.fillStyle = "#0f172a";
-          ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+          ctx.font = `700 15px ${fontFamily}`;
           ctx.textAlign = "right";
-          ctx.fillText(row[1], cardX + cardW - 52, rowY);
+          ctx.fillText(val, 385, y);
           ctx.textAlign = "left";
         });
 
-        // Step-by-step Calculation & Results
-        y += inputRows.length * 34 + 54;
-        ctx.fillStyle = "#0f4c81";
-        ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-        ctx.fillText("CALCULATION & RESULTS", cardX + 32, y);
+        // Subtle vertical divider in inputs box
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.moveTo(410, 190);
+        ctx.lineTo(410, 276);
+        ctx.stroke();
 
-        y += 16;
+        inputsCol2.forEach(([label, val], idx) => {
+          const y = 204 + idx * 32;
+          ctx.fillStyle = "#475569";
+          ctx.font = `500 15px ${fontFamily}`;
+          ctx.fillText(label, 434, y);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = `700 15px ${fontFamily}`;
+          ctx.textAlign = "right";
+          ctx.fillText(val, width - 84, y);
+          ctx.textAlign = "left";
+        });
+
+        // Section 2: Step-by-Step Calculation Breakdown
+        ctx.fillStyle = "#0d9488";
+        ctx.font = `700 13px ${fontFamily}`;
+        ctx.fillText("2. STEP-BY-STEP CALCULATION", 60, 330);
+
         const steps = [
           {
-            label: "Urine Flow Rate",
-            formula: `${data.vol} / 1440`,
-            value: `${data.flowRate.toFixed(2)} mL/min`
+            title: "Urine Flow Rate = Volume / 1440",
+            calc: `${data.vol} / 1440`,
+            res: `${data.flowRate.toFixed(2)} mL/min`
           },
           {
-            label: "CrCl",
-            formula: `(${data.uCr} / ${data.sCr}) × ${data.flowRate.toFixed(2)}`,
-            value: `${data.crCl.toFixed(2)} mL/min`
+            title: "CrCl = (Urinary Cr / Serum Cr) × Flow Rate",
+            calc: `(${data.uCr} / ${data.sCr}) × ${data.flowRate.toFixed(4)}`,
+            res: `${data.crCl.toFixed(2)} mL/min`
           },
           {
-            label: "Body Surface Area (BSA)",
-            formula: `√[(${data.h} × ${data.w}) / 3600]`,
-            value: `${data.bsa.toFixed(2)} m²`
+            title: "BSA (Mosteller) = √[(Height × Weight) / 3600]",
+            calc: `√[(${data.h} × ${data.w}) / 3600]`,
+            res: `${data.bsa.toFixed(2)} m²`
+          },
+          {
+            title: "Corrected CrCl = (CrCl / BSA) × 1.73",
+            calc: `(${data.crCl.toFixed(4)} / ${data.bsa.toFixed(4)}) × 1.73`,
+            res: `${data.correctedCrCl.toFixed(2)} mL/min/1.73 m²`
           }
         ];
 
-        steps.forEach((step) => {
-          drawRoundedRect(ctx, cardX + 32, y, cardW - 64, 64, 10);
+        steps.forEach((step, idx) => {
+          const y = 346 + idx * 78;
+          drawRoundedRect(ctx, 60, y, width - 120, 66, 10);
           ctx.fillStyle = "#f8fafc";
           ctx.fill();
           ctx.strokeStyle = "#e2e8f0";
@@ -510,59 +497,81 @@
           ctx.stroke();
 
           ctx.fillStyle = "#334155";
-          ctx.font = "700 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-          ctx.fillText(step.label, cardX + 52, y + 27);
+          ctx.font = `600 14px ${fontFamily}`;
+          ctx.fillText(step.title, 82, y + 26);
 
           ctx.fillStyle = "#64748b";
-          ctx.font = "500 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-          ctx.fillText("Formula: " + step.formula, cardX + 52, y + 48);
+          ctx.font = `500 13px ${fontFamily}`;
+          ctx.fillText(step.calc, 82, y + 48);
 
           ctx.fillStyle = "#0f4c81";
-          ctx.font = "700 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+          ctx.font = `700 16px ${fontFamily}`;
           ctx.textAlign = "right";
-          ctx.fillText(step.value, cardX + cardW - 52, y + 38);
+          ctx.fillText(step.res, width - 82, y + 39);
           ctx.textAlign = "left";
-
-          y += 78;
         });
 
-        // Final Highlighted Corrected CrCl
-        y += 6;
-        drawRoundedRect(ctx, cardX + 32, y, cardW - 64, 92, 12);
+        // Final Result Highlight Box
+        const boxY = 674;
+        drawRoundedRect(ctx, 60, boxY, width - 120, 96, 14);
         ctx.fillStyle = "#eff6ff";
         ctx.fill();
-        ctx.strokeStyle = "#0d9488";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#93c5fd";
+        ctx.lineWidth = 1.5;
         ctx.stroke();
 
+        ctx.fillStyle = "#1e3a8a";
+        ctx.font = `700 14px ${fontFamily}`;
+        ctx.fillText("FINAL BSA-CORRECTED CREATININE CLEARANCE", 84, boxY + 34);
+
         ctx.fillStyle = "#0f4c81";
-        ctx.font = "700 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-        ctx.fillText("Corrected CrCl", cardX + 52, y + 36);
-
-        ctx.fillStyle = "#475569";
-        ctx.font = "500 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
-        ctx.fillText(`(${data.crCl.toFixed(2)} / ${data.bsa.toFixed(2)}) × 1.73`, cardX + 52, y + 60);
-
-        ctx.fillStyle = "#0d9488";
-        ctx.font = "700 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+        ctx.font = `700 32px ${fontFamily}`;
         ctx.textAlign = "right";
-        ctx.fillText(`${data.corrected.toFixed(2)} mL/min/1.73 m²`, cardX + cardW - 52, y + 54);
+        ctx.fillText(`${data.correctedCrCl.toFixed(2)} mL/min/1.73 m²`, width - 84, boxY + 62);
+        ctx.textAlign = "left";
+
+        // Footer credit
+        ctx.fillStyle = "#64748b";
+        ctx.font = `500 13px ${fontFamily}`;
+        ctx.textAlign = "center";
+        ctx.fillText("Designed and Developed by Dipankar_Manna_W3C", width / 2, height - 48);
         ctx.textAlign = "left";
 
         // Download PNG
+        const dataUrl = canvas.toDataURL("image/png");
         const link = document.createElement("a");
+        link.href = dataUrl;
         link.download = "creatinine-clearance-calculation.png";
-        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
         link.click();
+        document.body.removeChild(link);
       }
 
+      // Live-update only when all 5 inputs are valid; clear errors while typing
       fields.forEach((f) => {
-        f.el.addEventListener("input", () => validateAndCalculate(false));
+        f.el.addEventListener("input", () => {
+          clearError();
+          validateAndCompute(false);
+        });
       });
 
-      btnCalculate.addEventListener("click", () => validateAndCalculate(true));
-      btnClear.addEventListener("click", clearAll);
-      btnDownload.addEventListener("click", downloadCalculationImage);
+      btnCalculate.addEventListener("click", () => {
+        validateAndCompute(true);
+      });
+
+      btnDownload.addEventListener("click", () => {
+        const result = validateAndCompute(true);
+        if (!result) return;
+        generateAndDownloadImage(result);
+      });
+
+      btnClear.addEventListener("click", () => {
+        fields.forEach((f) => {
+          f.el.value = "";
+        });
+        clearError();
+        resetResults();
+      });
     })();
   </script>
 </body>
